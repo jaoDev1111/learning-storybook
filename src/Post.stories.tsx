@@ -1,0 +1,71 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import Post from "./Post";
+import { expect, userEvent, fn } from "storybook/test";
+
+const meta = {
+  title: "Cool/Post",
+  component: Post,
+
+  // Default args
+  args: {
+    content: "The content of a cool story",
+    title: "Cool Story",
+    onTagAdded: () => {},
+    onTagRemoved: () => {},
+  },
+} satisfies Meta<typeof Post>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Base: Story = {};
+
+export const WithInitialTagsTest: Story = {
+  args: {
+    initialTags: ["Cool", "Pretty"],
+  },
+
+  // Interaction test
+  play: async ({ canvas }) => {
+    const prettyTag = await canvas.findByText("Pretty", {
+      selector: "div",
+    });
+
+    const coolTag = await canvas.findByText("Cool", {
+      selector: "div",
+    });
+
+    await expect(prettyTag).toBeInTheDocument();
+    await expect(coolTag).toBeInTheDocument();
+  },
+};
+
+// Testing User action - Delete Tag
+export const DeleteTagTest: Story = {
+  args: {
+    initialTags: ["Cool", "Pretty"],
+    onTagRemoved: fn(),
+  },
+  // Interaction test
+  play: async ({ canvas, args }) => {
+    const prettyTag = await canvas.findByText("Pretty", {
+      selector: "div",
+    });
+
+    const coolTag = await canvas.findByText("Cool", {
+      selector: "div",
+    });
+
+    await expect(prettyTag).toBeInTheDocument();
+    await expect(coolTag).toBeInTheDocument();
+
+    const deleteCoolTagButton = canvas.getAllByRole("button")[0];
+
+    const user = userEvent.setup();
+    await user.click(deleteCoolTagButton);
+
+    await expect(canvas.queryByText("Cool")).not.toBeInTheDocument();
+
+    await expect(args.onTagRemoved).toHaveBeenCalledWith("Cool");
+  },
+};
